@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motion Racer - Hand Tracking Driving Game</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="game-container">
+        <div class="video-section">
+            <div class="video-wrapper">
+                <video id="webcam" autoplay playsinline></video>
+                <canvas id="trackingCanvas"></canvas>
+                <div class="tracking-overlay">
+                    <div class="wrist-indicator" id="wristIndicator"></div>
+                </div>
+            </div>
+            <div class="tracking-status">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="trackingStatus">Initializing camera...</span>
+            </div>
+        </div>
+        
+        <div class="game-section">
+            <canvas id="gameCanvas"></canvas>
+            
+            <div class="hud">
+                <div class="score-panel">
+                    <div class="score-label">SCORE</div>
+                    <div class="score-value" id="scoreValue">0</div>
+                </div>
+                <div class="level-panel">
+                    <div class="level-label">LEVEL</div>
+                    <div class="level-value" id="levelValue">1</div>
+                </div>
+                <div class="speed-panel">
+                    <div class="speed-label">SPEED</div>
+                    <div class="speed-value" id="speedValue">0</div>
+                </div>
+            </div>
+            
+            <div class="start-screen" id="startScreen">
+                <h1 class="game-title">MOTION<br>RACER</h1>
+                <p class="tagline">Steer with your hands</p>
+                <button class="start-btn" id="startBtn">START GAME</button>
+                <div class="instructions">
+                    <p>Allow camera access</p>
+                    <p>Move your wrist left/right to steer</p>
+                    <p>Avoid obstacles to survive</p>
+                </div>
+            </div>
+            
+            <div class="game-over-screen" id="gameOverScreen">
+                <h2 class="game-over-title">GAME OVER</h2>
+                <div class="final-score">
+                    <span class="final-label">Final Score</span>
+                    <span class="final-value" id="finalScore">0</span>
+                </div>
+                <div class="final-level">
+                    <span class="final-label">Level Reached</span>
+                    <span class="final-value" id="finalLevel">1</span>
+                </div>
+                <button class="restart-btn" id="restartBtn">PLAY AGAIN</button>
+            </div>
+            
+            <div class="level-up-notification" id="levelUpNotification">
+                <span>LEVEL UP!</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/hands.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1640029074/camera_utils.min.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+/* Motion Racer - Game Styles */
+
+:root {
+    --primary-color: #00f0ff;
+    --secondary-color: #ff00aa;
+    --accent-color: #ffff00;
+    --bg-dark: #0a0a12;
+    --bg-panel: rgba(10, 10, 18, 0.85);
+    --road-color: #1a1a2e;
+    --lane-color: #ffffff;
+    --text-glow: 0 0 10px var(--primary-color), 0 0 20px var(--primary-color);
+    --panel-border: 1px solid rgba(0, 240, 255, 0.3);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg-dark);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    color: #fff;
+}
+
+.game-container {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    max-width: 1400px;
+    width: 100%;
+}
+
+/* Video Section */
+.video-section {
+    flex: 0 0 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.video-wrapper {
+    position: relative;
+    width: 320px;
+    height: 240px;
+    border: 2px solid var(--primary-color);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #000;
+    box-shadow: var(--text-glow);
+}
+
+#webcam, #trackingCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+#trackingCanvas {
+    z-index: 2;
+}
+
+.tracking-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.wrist-indicator {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border: 3px solid var(--accent-color);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 15px var(--accent-color);
+    display: none;
+}
+
+.wrist-indicator.active {
+    display: block;
+}
+
+.tracking-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-panel);
+    border: var(--panel-border);
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ff0000;
+    animation: pulse 1s infinite;
+}
+
+.status-dot.active {
+    background: #00ff00;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* Game Section */
+.game-section {
+    flex: 1;
+    position: relative;
+    border: 2px solid var(--secondary-color);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #000;
+    box-shadow: 0 0 20px rgba(255, 0, 170, 0.3);
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--road-color);
+}
+
+/* HUD */
+.hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 20px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+    z-index: 10;
+}
+
+.score-panel, .level-panel, .speed-panel {
+    background: var(--bg-panel);
+    border: var(--panel-border);
+    border-radius: 4px;
+    padding: 8px 16px;
+    text-align: center;
+    min-width: 100px;
+}
+
+.score-label, .level-label, .speed-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: var(--primary-color);
+    letter-spacing: 2px;
+    margin-bottom: 2px;
+}
+
+.score-value, .level-value, .speed-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: var(--text-glow);
+}
+
+/* Screens */
+.start-screen, .game-over-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(10, 10, 18, 0.95);
+    z-index: 20;
+    gap: 20px;
+}
+
+.start-screen.hidden, .game-over-screen.hidden {
+    display: none;
+}
+
+.game-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 48px;
+    font-weight: 900;
+    color: var(--primary-color);
+    text-shadow: var(--text-glow);
+    text-align: center;
+    line-height: 1.1;
+    letter-spacing: 4px;
+}
+
+.tagline {
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.7);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+}
+
+.start-btn, .restart-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 15px 40px;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+}
+
+.start-btn:hover, .restart-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 30px rgba(0, 240, 255, 0.8);
+}
+
+.instructions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 14px;
+    margin-top: 20px;
+}
+
+.game-over-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--secondary-color);
+    text-shadow: 0 0 20px var(--secondary-color);
+    letter-spacing: 4px;
+}
+
+.final-score, .final-level {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+.final-label {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.6);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.final-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--accent-color);
+    text-shadow: 0 0 15px var(--accent-color);
+}
+
+/* Level Up Notification */
+.level-up-notification {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 48px;
+    font-weight: 900;
+    color: var(--accent-color);
+    text-shadow: 0 0 30px var(--accent-color), 0 0 60px var(--accent-color);
+    z-index: 15;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.level-up-notification.show {
+    animation: levelUpAnim 2s ease-out forwards;
+}
+
+@keyframes levelUpAnim {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+    20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+    80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .game-container {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .video-section {
+        flex: none;
+        width: 100%;
+        max-width: 320px;
+    }
+    
+    .video-wrapper {
+        width: 100%;
+    }
+    
+    .game-section {
+        width: 100%;
+        max-width: 800px;
+        height: 500px;
+    }
+    
+    .game-title {
+        font-size: 36px;
+    }
+}
