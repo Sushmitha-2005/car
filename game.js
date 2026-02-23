@@ -59,8 +59,9 @@ class MotionRacer {
         this.engineOscillator = null;
         this.engineGain = null;
         
-        // Level progression
-        this.scoreForNextLevel = 500;
+        // Level progression (time-based: 60 seconds per level)
+        this.levelTimeLimit = 60000; // 60 seconds in ms
+        this.levelElapsed = 0;
         this.obstacleSpawnRate = 2000;
         this.lastObstacleSpawn = 0;
         
@@ -138,7 +139,7 @@ class MotionRacer {
             });
             
             this.hands.setOptions({
-                maxNumHands: 1,
+                maxNumHands: 2,
                 modelComplexity: 1,
                 minDetectionConfidence: 0.7,
                 minTrackingConfidence: 0.5
@@ -174,40 +175,55 @@ class MotionRacer {
         this.trackingCtx.clearRect(0, 0, this.trackingCanvas.width, this.trackingCanvas.height);
         
         if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-            const landmarks = results.multiHandLandmarks[0];
+            const handCount = results.multiHandLandmarks.length;
             
-            // Draw hand landmarks
-            this.drawHandLandmarks(landmarks);
+            // Colors for each hand (cyan for first, magenta for second)
+            const colors = ['#00f0ff', '#ff00cc'];
             
-            // Get wrist position (landmark 0)
-            const wrist = landmarks[0];
-            this.wristX = wrist.x;
-            this.wristY = wrist.y;
+            let totalWristX = 0;
+            let totalWristY = 0;
+            
+            // Draw all detected hands and sum wrist positions
+            results.multiHandLandmarks.forEach((landmarks, handIndex) => {
+                this.drawHandLandmarks(landmarks, colors[handIndex] || '#00f0ff');
+                totalWristX += landmarks[0].x;
+                totalWristY += landmarks[0].y;
+            });
+            
+            // Average wrist position across all hands for steering
+            this.wristX = totalWristX / handCount;
+            this.wristY = totalWristY / handCount;
             this.isTracking = true;
             
-            // Update wrist indicator
-            this.wristIndicator.style.left = `${(1 - wrist.x) * 100}%`;
-            this.wristIndicator.style.top = `${wrist.y * 100}%`;
+            // Show indicator at average wrist position
+            this.wristIndicator.style.left = `${(1 - this.wristX) * 100}%`;
+            this.wristIndicator.style.top = `${this.wristY * 100}%`;
             this.wristIndicator.classList.add('active');
             
             // Update tracking status
-            if (!this.statusDot.classList.contains('active')) {
-                this.updateTrackingStatus(true, 'Tracking active');
-            }
+            const msg = handCount === 2 ? 'Both hands detected' : 'One hand detected';
+            this.updateTrackingStatus(true, msg);
             
-            // Calculate target X based on wrist position
+            // Calculate target X based on averaged wrist position
             this.updateCarPosition();
             
         } else {
             this.isTracking = false;
             this.wristIndicator.classList.remove('active');
+            this.updateTrackingStatus(false, 'No hands detected');
         }
     }
     
-    drawHandLandmarks(landmarks) {
-        this.trackingCtx.fillStyle = 'rgba(0, 240, 255, 0.5)';
-        this.trackingCtx.strokeStyle = '#00f0ff';
+    drawHandLandmarks(landmarks, color = '#00f0ff') {
+        this.trackingCtx.fillStyle = color.replace(')', ', 0.7)').replace('rgb', 'rgba').replace('#', 'rgba(').replace('rgba(', 'rgba(') || `rgba(0,240,255,0.7)`;
+        this.trackingCtx.strokeStyle = color;
         this.trackingCtx.lineWidth = 2;
+        
+        // Simpler fill: just use the color with opacity via globalAlpha
+        this.trackingCtx.save();
+        this.trackingCtx.globalAlpha = 0.8;
+        this.trackingCtx.strokeStyle = color;
+        this.trackingCtx.fillStyle = color;
         
         // Draw connections
         const connections = [
@@ -223,20 +239,21 @@ class MotionRacer {
         connections.forEach(([i, j]) => {
             const p1 = landmarks[i];
             const p2 = landmarks[j];
-            this.trackingCtx.moveTo((1 - p1.x) * this.trackingCanvas.width, p1.y * this.trackingCanvas.height);
-            this.trackingCtx.lineTo((1 - p2.x) * this.trackingCanvas.width, p2.y * this.trackingCanvas.height);
+            this.trackingCtx.moveTo(p1.x * this.trackingCanvas.width, p1.y * this.trackingCanvas.height);
+            this.trackingCtx.lineTo(p2.x * this.trackingCanvas.width, p2.y * this.trackingCanvas.height);
         });
         this.trackingCtx.stroke();
         
-        // Draw landmarks
+        // Draw landmark dots
         landmarks.forEach((landmark, index) => {
-            const x = (1 - landmark.x) * this.trackingCanvas.width;
+            const x = landmark.x * this.trackingCanvas.width;
             const y = landmark.y * this.trackingCanvas.height;
-            
             this.trackingCtx.beginPath();
             this.trackingCtx.arc(x, y, index === 0 ? 8 : 4, 0, Math.PI * 2);
             this.trackingCtx.fill();
         });
+        
+        this.trackingCtx.restore();
     }
     
     updateCarPosition() {
@@ -264,6 +281,8 @@ class MotionRacer {
         this.score = 0;
         this.level = 1;
         this.speed = this.baseSpeed;
+        this.levelElapsed = 0;
+        this.obstacleSpawnRate = 2000;
         this.obstacles = [];
         this.roadSegments = [];
         this.carX = this.gameCanvas.width / 2;
@@ -389,9 +408,12 @@ class MotionRacer {
         this.updateObstacles();
         this.checkCollisions();
         
-        this.score += Math.floor(this.speed * 0.1);
+        // Score increases over time based on speed
+        this.score += Math.floor(this.speed * 0.5);
         
-        if (this.score >= this.scoreForNextLevel) {
+        // Time-based level progression: 60 seconds per level
+        this.levelElapsed += deltaTime;
+        if (this.levelElapsed >= this.levelTimeLimit) {
             this.levelUp();
         }
         
@@ -401,23 +423,34 @@ class MotionRacer {
     
     spawnObstacles() {
         const now = Date.now();
-        const spawnRate = Math.max(800, this.obstacleSpawnRate - (this.level - 1) * 200);
+        // Spawn rate decreases (faster) with each level, min 350ms
+        const spawnRate = Math.max(350, 2000 - (this.level - 1) * 300);
         
         if (now - this.lastObstacleSpawn > spawnRate) {
             const roadLeft = (this.gameCanvas.width - this.roadWidth) / 2;
             const laneWidth = this.roadWidth / this.laneCount;
-            const lane = Math.floor(Math.random() * this.laneCount);
             
-            const obstacle = {
-                x: roadLeft + lane * laneWidth + laneWidth / 2,
-                y: -50,
-                width: 40,
-                height: 40,
-                type: Math.random() > 0.5 ? 'car' : 'barrier',
-                speed: this.speed * 0.5
-            };
+            // Number of simultaneous obstacles increases at higher levels
+            const numObstacles = this.level >= 5 ? 3 : this.level >= 3 ? 2 : 1;
+            const usedLanes = new Set();
             
-            this.obstacles.push(obstacle);
+            for (let i = 0; i < numObstacles; i++) {
+                let lane;
+                // Pick a unique lane
+                do {
+                    lane = Math.floor(Math.random() * this.laneCount);
+                } while (usedLanes.has(lane) && usedLanes.size < this.laneCount);
+                usedLanes.add(lane);
+                
+                this.obstacles.push({
+                    x: roadLeft + lane * laneWidth + laneWidth / 2,
+                    y: -50 - (i * 60), // stagger them slightly
+                    width: 40,
+                    height: 40,
+                    type: Math.random() > 0.5 ? 'car' : 'barrier'
+                });
+            }
+            
             this.lastObstacleSpawn = now;
         }
     }
@@ -469,7 +502,8 @@ class MotionRacer {
     
     levelUp() {
         this.level++;
-        this.scoreForNextLevel = Math.floor(this.scoreForNextLevel * 1.5);
+        this.levelElapsed = 0; // reset timer for new level
+        // Increase speed by 2 each level
         this.speed = this.baseSpeed + (this.level - 1) * 2;
         
         this.levelUpNotification.classList.add('show');
@@ -483,7 +517,9 @@ class MotionRacer {
     updateHUD() {
         this.scoreValue.textContent = this.score;
         this.levelValue.textContent = this.level;
-        this.speedValue.textContent = Math.floor(this.speed * 10);
+        // Show countdown: seconds remaining in current level
+        const secondsLeft = Math.ceil((this.levelTimeLimit - this.levelElapsed) / 1000);
+        this.speedValue.textContent = Math.max(0, secondsLeft) + 's';
     }
     
     render() {
